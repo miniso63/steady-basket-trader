@@ -55,6 +55,9 @@ export function bindOrder(nonce: string) {
     type: "limit",
     limit_price: "1",
     time_in_force: "gtc",
+    // The venue hashes the order with this default filled in, so the
+    // committed order must carry it for the receipt body_hash to verify.
+    extended_hours: false,
   } as const;
 }
 
@@ -90,10 +93,11 @@ async function main(): Promise<void> {
   if (!res.ok || !data.order || !data.receipt) {
     throw new Error(`bind order refused (${res.status})`);
   }
+  // Commit the order request (not the venue's accepted-order echo): the
+  // receipt body_hash is sha256 of the canonical request JSON.
   writeFileSync(
     "PREDICTED.json",
-    JSON.stringify({ handle, order: data.order, receipt: data.receipt }, null, 2) +
-      "\n",
+    JSON.stringify({ handle, order, receipt: data.receipt }, null, 2) + "\n",
   );
   console.log("wrote PREDICTED.json");
 }
